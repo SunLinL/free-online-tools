@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/pdf-to-excel-guide.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF转Excel表格错乱怎么办？报价单转Excel漏行、金额不对的原因与解决办法</title>
+<meta name="description" content="PDF转Excel表格错乱、数字对不上、报价单转Excel串列漏行的原因与解决方法：区分文字版与扫描版PDF，附Excel金额核对公式与本地离线识别方案。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>PDF转Excel表格错乱、金额不对怎么办？（原因与实测解决法）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">网上免费的 PDF 转 Excel 工具不少，为什么转出来的报价单还是经常串列、漏行，金额还得自己一个个按计算器核对？本文把最常见的 3 类根因和对应的处理办法讲清楚。</p>
+    <h2>原因一：文字版 PDF 本身并不“存表格”，只存文字坐标</h2>
+<p>很多供应商发来的 PDF 报价单，表面上看有横线竖线，但 PDF 文件内部其实只是一串放在不同 (x, y) 坐标上的文字碎片，线条只是单独的图形。一些免费的在线转换器只按“水平间距大小”来猜哪段文字属于哪一列——一旦某个品名比较长、自动换行了，整列就会错位串行，甚至把两行的内容拼到同一行。</p>
+<p><strong>处理建议：</strong>转完后先检查品名最长的那几行和备注跨行的页。如果你的报价单明细很多，建议在转换后做第 3 步的金额交叉核对。</p>
+
+<h2>原因二：扫描版 PDF / 图片单据本质是“照片”，OCR 认错数字</h2>
+<p>盖章传真件、手机拍照打印件转成 PDF 后没有文字层，只能靠 OCR（光学字符识别）识别。手写字、油墨模糊、红色印章压在数字上，都容易让 OCR 把 <b>8 认成 6 或 3</b>、把 <b>0.8 认成 08</b>、把小数点漏掉，甚至把整行漏掉。</p>
+<p><strong>处理建议：</strong>扫描件千万不要直接拿转换结果去签合同或下采购单，一定要用金额公式反查数量×单价是否等于单据上印的合计。</p>
+
+<h2>原因三：跨页断表与合并表头导致行数对不上</h2>
+<p>多页报价单第 2 页起常常重复表头，或者页尾有一行跨页断掉的明细。转换软件如果把每页表头都当成商品行，就会多出“序号 / 品名 / 金额”这样的假数据行，求和时金额虚高。</p>
+
+<h2>第 3 步（最关键）：用一条 Excel 公式揪出金额写错或识别错的行</h2>
+<p>假设你的 Excel 表里 <b>D 列是 PDF 原单据印的“金额”</b>、<b>E 列是“数量”</b>、<b>F 列是“单价”</b>，在 G2 单元格输入下面这条公式并往下填充：</p>
+<div class="outbox" style="font-family:Consolas,monospace;font-size:14px">=IF(ABS(D2-E2*F2)&gt;0.01, "差额:"&amp;TEXT(D2-E2*F2,"0.00"), "正常")</div>
+<p>凡是“数量 × 单价”不等于单据印出的金额的，都会立刻显示出差额。不管是供应商自己算错账，还是转换器认错了某一个数字，都能在这列一眼看到。</p>
+
+<h2>想让这一步自动化：本地离线识别 + 自动标黄核对</h2>
+<p>我自己也嫌手工核对麻烦，所以做了一个 Windows 电脑本地离线运行的报价单转换小工具：文字版 PDF 直接读取文本坐标（实测约 <b>0.2 秒/页</b>），扫描件和图片单据使用内嵌的本地 OCR 引擎识别（实测约 <b>6.5 秒/页</b>，无需联网）。</p>
+<p>它最大的不同有两点：一是 Excel 里直接写好数量、单价、金额的公式（你以后改数量或单价会自动重算）；二是会<strong>自动把“PDF 原金额 ≠ 数量×单价”的行在备注列写明差额并标黄</strong>。而且全程离线运行，客户报价和供应商名称不会上传到任何云端服务器。</p>
+<div class="info">⚠️ 也跟你说实话：它对标准印刷体的中文报价单、对账单效果最好；手写单据、严重倾斜或反光的照片、被大红章完全盖住的数字仍需人工抽查，不承诺 100% 免核对。商品详情里附了 4 份测试单据（其中一份故意把 200×6 写成 1250，用来演示自动揪错），你可以先看详细说明再决定要不要买（个人买断 ¥19.9）。</div>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+
+renderShopPromo('quote');
+</script>
+</body>
+</html>

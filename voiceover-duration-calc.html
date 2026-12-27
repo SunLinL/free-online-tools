@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/voiceover-duration-calc.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配音一分钟多少字？配音时长计算器与角色台词字数统计</title>
+<meta name="description" content="配音一分钟多少字？在线计算配音时长：粘贴台词稿自动统计纯汉字数、各角色句数和字数，按广告/有声书/广播剧语速估算配音录制时长。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>配音字数与录制时长估算器（自动剔除角色名与标点）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">有声书、广播剧、短视频配音报价和排期都关心“一分钟多少字、这份稿子要配多久”。粘贴台词稿，自动算出纯有效字数、各角色工作量和预计时长。</p>
+    <div class="row" style="align-items:flex-end">
+  <div style="width:260px"><label>配音语速预设（字/分钟）</label><select id="spdSel" onchange="applySpd()">
+    <option value="180">广播剧角色对白（约180字/分，含情绪停顿）</option>
+    <option value="210" selected>有声书旁白（约210字/分）</option>
+    <option value="240">短视频口播（约240字/分）</option>
+    <option value="280">广告/新闻播报（约280字/分）</option>
+    <option value="150">儿童故事/慢速讲解（约150字/分）</option>
+    <option value="custom">自定义</option>
+  </select></div>
+  <div style="width:150px"><label>语速数值</label><input type="number" id="spdVal" value="210" min="60" max="600"></div>
+  <div style="width:170px"><label>每句额外换气停顿(秒)</label><input type="number" id="pauseSec" value="0.35" step="0.05" min="0" max="3"></div>
+</div>
+<label>粘贴台词稿（支持「角色：台词」格式，或普通小说段落）</label>
+<textarea id="voIn" placeholder="林晚：你来了。&#10;陈默：“计划变了，今晚就走。”&#10;林晚：为什么？"></textarea>
+<button class="btn" onclick="calcVoice()">计算配音字数与时长</button>
+<div id="voOut" style="margin-top:14px"></div>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+function applySpd(){
+  const v = document.getElementById('spdSel').value;
+  if(v !== 'custom') document.getElementById('spdVal').value = v;
+}
+function calcVoice(){
+  const txt = document.getElementById('voIn').value || '';
+  if(!txt.trim()){ alert('请先粘贴台词文本'); return; }
+  const spd = parseFloat(document.getElementById('spdVal').value || '210') || 210;
+  const pause = parseFloat(document.getElementById('pauseSec').value || '0') || 0;
+  const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const roles = {}; let totalChars = 0, totalLines = 0;
+  for(const line of lines){
+    let role = '旁白/未标注';
+    let content = line;
+    const m = line.match(/^([\u4e00-\u9fa5A-Za-z]{1,8})[：:]\s*(.+)$/);
+    if(m){ role = m[1]; content = m[2]; }
+    const han = (content.match(/[\u4e00-\u9fa5]/g) || []).length;
+    const enWords = (content.match(/[A-Za-z]+/g) || []).length;
+    // Count English word as ~2 Chinese chars of reading effort
+    const eff = han + enWords * 2;
+    if(eff === 0) continue;
+    totalChars += eff; totalLines += 1;
+    roles[role] = roles[role] || {lines:0, chars:0};
+    roles[role].lines += 1; roles[role].chars += eff;
+  }
+  const pureMin = totalChars / spd;
+  const pauseMin = (totalLines * pause) / 60;
+  const totalMin = pureMin + pauseMin;
+  const fmtMin = m => Math.floor(m) + ' 分 ' + Math.round((m % 1) * 60) + ' 秒';
+  document.getElementById('voOut').innerHTML = `
+    <div class="outbox">有效总字数（汉字+英文词折算）：约 <b>${Math.round(totalChars)}</b> 字 · 共 ${totalLines} 句<br>
+    纯朗读时长（按 ${spd} 字/分）：约 ${fmtMin(pureMin)}<br>
+    含换气停顿（每句+${pause}秒）预计成片时长：约 ${fmtMin(totalMin)}</div>
+    <h3 style="margin:14px 0 4px;font-size:15px">各角色台词工作量明细</h3>
+    <table><thead><tr><th>角色</th><th>句数</th><th>有效字数</th><th>预计录制时长(含停顿)</th></tr></thead><tbody>` +
+    Object.entries(roles).sort((a,b)=>b[1].chars-a[1].chars).map(([r,v]) => {
+      const m = v.chars/spd + v.lines*pause/60;
+      return `<tr><td><b>${escHtml(r)}</b></td><td>${v.lines}</td><td>${Math.round(v.chars)}</td><td>${fmtMin(m)}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+function escHtml(s){ return String(s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+renderShopPromo('huaben');
+</script>
+</body>
+</html>

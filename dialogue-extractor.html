@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/dialogue-extractor.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小说引号台词提取器｜在线分离小说对白与旁白，统计对白占比</title>
+<meta name="description" content="免费在线小说台词提取工具：粘贴小说文本自动提取引号内的对白内容，分离旁白，统计角色线索与对白句数占比，一键复制对白。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>小说引号台词在线提取器（对白与旁白分离）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">写有声剧本、做朗读摘录或整理对白素材时，把小说里的引号台词单独提出来非常费眼。粘贴进来一键分离对白和旁白（纯前端本地处理，稿件不上传）。</p>
+    <label>粘贴小说片段</label>
+<textarea id="dlgIn" style="min-height:180px" placeholder="林晚抬头看向窗外：“雨怎么还没停？”&#10;陈默把伞递给她，说：“先走吧，路上再说。”"></textarea>
+<div class="row">
+  <label style="font-weight:normal;margin:0"><input type="checkbox" id="keepNarr" checked style="width:auto"> 结果中保留旁白（便于看上下文）</label>
+  <button class="btn" onclick="extractDlg()">提取台词并统计</button>
+</div>
+<div id="dlgStats" class="outbox" style="display:none"></div>
+<div id="dlgList" style="margin-top:10px"></div>
+<button class="btn btn-sm btn-gray" id="copyDlgBtn" style="display:none" onclick="copyDlg()">复制全部台词</button>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+let dlgPlain = '';
+function extractDlg(){
+  let txt = document.getElementById('dlgIn').value || '';
+  txt = txt.replace(/「/g,'“').replace(/」/g,'”').replace(/『/g,'“').replace(/』/g,'”');
+  if(txt.includes('“') === false && txt.includes('"')){
+    txt = txt.split('\n').map(p => { let o=true; return p.replace(/"/g, () => o ? '“' : (o = false, '”')); }).join('\n');
+  }
+  const keepN = document.getElementById('keepNarr').checked;
+  const items = [];
+  let dlgChars = 0, narChars = 0, dlgCount = 0;
+  txt.split(/\r?\n/).forEach(p => {
+    p = p.trim(); if(!p) return;
+    const ms = [...p.matchAll(/“([^”]+)”/g)];
+    if(!ms.length){ narChars += p.length; if(keepN) items.push({t:'旁白', s:p}); return; }
+    let last = 0;
+    ms.forEach(m => {
+      const pre = p.slice(last, m.index).trim();
+      if(pre && keepN){ narChars += pre.length; items.push({t:'旁白', s:pre}); }
+      const s = m[1].trim();
+      dlgCount++; dlgChars += s.length;
+      items.push({t:'台词', s});
+      last = m.index + m[0].length;
+    });
+    const post = p.slice(last).trim();
+    if(post && keepN){ narChars += post.length; items.push({t:'旁白', s:post}); }
+  });
+  const total = dlgChars + narChars || 1;
+  dlgPlain = items.filter(i=>i.t==='台词').map(i=>i.s).join('\n');
+  document.getElementById('dlgStats').style.display = 'block';
+  document.getElementById('dlgStats').innerHTML = `共提取到 <b>${dlgCount}</b> 句对白（${dlgChars} 字） · 旁白 ${narChars} 字 · 对白字数占比 ${(dlgChars/total*100).toFixed(1)}%`;
+  document.getElementById('dlgList').innerHTML = '<div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:10px">' +
+    items.map(it => `<div style="padding:5px 4px;border-bottom:1px solid #f1f5f9;color:${it.t==='台词'?'#1e3a8a':'#6b7280'}"><b>[${it.t}]</b> ${escHtml2(it.s)}</div>`).join('') + '</div>';
+  document.getElementById('copyDlgBtn').style.display = dlgCount ? 'inline-block' : 'none';
+}
+function escHtml2(s){ return String(s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+function copyDlg(){ navigator.clipboard.writeText(dlgPlain).then(()=>alert('已复制全部台词')); }
+renderShopPromo('huaben');
+</script>
+</body>
+</html>
