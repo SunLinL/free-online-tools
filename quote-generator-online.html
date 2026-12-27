@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/quote-generator-online.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报价单在线生成器｜自动算金额与大写，免费报价单模板A4打印导出PDF</title>
+<meta name="description" content="报价单生成器在线免费版：输入品名、数量、单价自动计算小计、合计与人民币大写金额，内置工程、设计、五金报价单模板，支持A4打印并另存为PDF。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>报价单在线生成器（自动算金额与大写，可直接打印 PDF）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">临时给客户出一份规整的报价单不用装软件。填好抬头和明细，点「打印 / 另存为 PDF」选择“另存为 PDF”即可发给客户。</p>
+    <div class="no-print">
+  <div class="row">
+    <button class="preset-btn" onclick="loadTemplate('hw')">载入示例：五金建材报价</button>
+    <button class="preset-btn" onclick="loadTemplate('design')">载入示例：设计服务报价</button>
+    <button class="preset-btn" onclick="addRow()">+ 增加一行明细</button>
+    <button class="btn btn-teal" onclick="window.print()">🖨️ 打印 / 另存为 PDF</button>
+  </div>
+</div>
+<div id="quoteDoc" style="background:#fff;padding:16px 8px;margin-top:10px;border:1px solid #e5e7eb">
+  <input type="text" id="qCompany" value="某某贸易有限公司" style="font-size:20px;font-weight:700;border:none;text-align:center;width:100%">
+  <div style="text-align:center;color:#6b7280;font-size:13px;margin:4px 0 12px">报 价 单（QUOTATION）</div>
+  <div class="grid2" style="gap:8px">
+    <div>致（客户名称）：<input type="text" id="qClient" value="示例客户有限公司"></div>
+    <div>报价日期：<input type="text" id="qDate"></div>
+    <div>报价方联系人 / 电话：<input type="text" id="qContact" value="张经理 13800000000"></div>
+    <div>报价有效期：<input type="text" id="qValid" value="自报价之日起 15 天"></div>
+  </div>
+  <table id="qTable" style="margin-top:12px">
+    <thead><tr><th style="width:40px">序号</th><th>品名 / 项目</th><th>规格说明</th><th style="width:55px">单位</th><th style="width:70px">数量</th><th style="width:90px">单价(元)</th><th style="width:95px">金额(元)</th><th class="no-print" style="width:36px"></th></tr></thead>
+    <tbody id="qBody"></tbody>
+    <tfoot><tr><td colspan="6" style="text-align:right;font-weight:bold">合计金额（人民币）</td><td id="qTotal" style="font-weight:bold;color:#c00000">¥0.00</td><td class="no-print"></td></tr></tfoot>
+  </table>
+  <div style="margin-top:10px;font-size:14px;font-weight:700">人民币大写：<span id="qUpper">零元整</span></div>
+  <label class="no-print" style="margin-top:12px">税率（用于另附含税说明，可选）</label>
+  <input type="text" id="qTaxNote" value="以上报价含普通发票，具体税费以双方合同约定为准。">
+  <div style="font-size:12px;color:#555;margin-top:8px" id="qTaxShow"></div>
+  <label class="no-print" style="margin-top:8px">备注 / 付款方式</label>
+  <textarea id="qNote" style="min-height:60px">付款方式：预付50%定金，验收合格后付清尾款。交货期：收到定金后5个工作日内发货。</textarea>
+</div>
+<style>@media print{ #quoteDoc{border:none!important;padding:0!important} #qTable input{border:none;background:transparent} }</style>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+
+function addRow(name='', spec='', unit='件', qty=1, price=0){
+  const tb = document.getElementById('qBody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="rno"></td>
+    <td><input type="text" value="${name}" oninput="recalcQ()" placeholder="品名"></td>
+    <td><input type="text" value="${spec}" oninput="recalcQ()" placeholder="规格/型号"></td>
+    <td><input type="text" value="${unit}" oninput="recalcQ()" style="text-align:center"></td>
+    <td><input type="number" value="${qty}" step="any" oninput="recalcQ()"></td>
+    <td><input type="number" value="${price}" step="any" oninput="recalcQ()" style="text-align:center"></td>
+    <td class="rowAmt" style="font-weight:600">0.00</td>
+    <td class="no-print"><button onclick="this.closest('tr').remove();recalcQ()" style="border:none;background:none;color:#ef4444;cursor:pointer;font-size:16px">×</button></td>`;
+  tb.appendChild(tr);
+  recalcQ();
+}
+
+function recalcQ(){
+  const rows = Array.from(document.querySelectorAll('#qBody tr'));
+  let total = 0;
+  rows.forEach((tr, i) => {
+    tr.querySelector('.rno').innerText = i + 1;
+    const nums = tr.querySelectorAll('input[type=number]');
+    const qty = parseFloat(nums[0].value || '0'), price = parseFloat(nums[1].value || '0');
+    const amt = Math.round(qty * price * 100) / 100;
+    tr.querySelector('.rowAmt').innerText = amt.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+    total += amt;
+  });
+  total = Math.round(total * 100) / 100;
+  document.getElementById('qTotal').innerText = '¥' + total.toLocaleString('zh-CN', {minimumFractionDigits:2});
+  document.getElementById('qUpper').innerText = rmbToChinese(total.toFixed(2));
+  document.getElementById('qTaxShow').innerText = document.getElementById('qTaxNote').value;
+}
+
+function loadTemplate(kind){
+  document.getElementById('qBody').innerHTML = '';
+  if(kind === 'hw'){
+    document.getElementById('qCompany').value = '示例五金建材商行';
+    addRow('六角螺栓', 'M8×30 304不锈钢', '百个', 20, 38.5);
+    addRow('膨胀螺丝', 'M10×80 镀锌', '盒', 15, 16.0);
+    addRow('角铁', '40×40×4mm 6米/根', '根', 60, 42.0);
+  } else {
+    document.getElementById('qCompany').value = '示例设计工作室';
+    addRow('品牌宣传折页设计', '三折页 含2次修改', '款', 2, 1200);
+    addRow('产品详情页排版', '长图设计 含文案梳理', '页', 5, 680);
+  }
+}
+
+document.getElementById('qDate').value = todayStr();
+document.getElementById('qTaxNote').addEventListener('input', recalcQ);
+document.getElementById('qNote').addEventListener('input', e => {
+  let dv = document.getElementById('qNoteDisplay');
+  if(!dv){ dv = document.createElement('div'); dv.id='qNoteDisplay'; dv.style.cssText='margin-top:8px;font-size:13px;white-space:pre-wrap'; document.getElementById('qNote').parentNode.appendChild(dv); }
+  dv.innerText = e.target.value;
+});
+document.getElementById('qNote').dispatchEvent(new Event('input'));
+loadTemplate('hw');
+renderShopPromo('quote');
+</script>
+</body>
+</html>

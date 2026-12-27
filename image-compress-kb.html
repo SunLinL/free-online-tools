@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/image-compress-kb.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片压缩到指定KB｜20KB/30KB/50KB/100KB/200KB免费在线压缩（无需上传）</title>
+<meta name="description" content="图片压缩到指定大小、指定kb在线免费工具：输入目标KB（如30kb、100kb、200k），自动调整画质与尺寸压到目标大小以内，支持报名证件照等场景，图片不上传服务器。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>图片压缩到指定KB（自动压到目标大小以内）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">公务员/事业单位/教资报名照片常要求“20–60KB”或“100KB以下”。设定目标 KB 后自动寻找最佳画质，画质实在压不下来时才适度缩小尺寸。全程本机浏览器处理，隐私照片不上传。</p>
+    <label>选择图片（支持 JPG、PNG、WebP，可多选）</label>
+<input type="file" id="imgInput" accept="image/*" multiple>
+<div style="margin-top:12px">
+  <label style="display:inline;margin-right:10px">目标大小（KB）：</label>
+  <input type="number" id="targetKB" value="50" min="5" max="10240" style="width:130px;display:inline-block">
+  <div style="margin-top:6px">
+    <button class="preset-btn" onclick="setKB(20)">20KB 报名照</button>
+    <button class="preset-btn" onclick="setKB(30)">30KB</button>
+    <button class="preset-btn" onclick="setKB(50)">50KB</button>
+    <button class="preset-btn" onclick="setKB(100)">100KB</button>
+    <button class="preset-btn" onclick="setKB(200)">200KB 以内</button>
+    <button class="preset-btn" onclick="setKB(500)">500KB 以内</button>
+  </div>
+</div>
+<button class="btn" onclick="runCompress()">开始压缩</button>
+<div id="status" class="info" style="display:none"></div>
+<div id="results"></div>
+<div class="card" style="box-shadow:none;border:1px solid var(--border);margin-top:16px">
+  <h2>使用小贴士：为什么有的图片压不到指定 KB？</h2>
+  <p style="font-size:13px">如果照片细节特别丰富（如高清风景、噪点多），在只改 JPEG 画质时压到 20KB 会有马赛克。本工具会<strong>先尝试降画质，画质降到 0.15 仍超标时再逐步缩小宽高尺寸（每次缩小 85%）</strong>，直到满足你的 KB 上限。报名照通常要求“清晰五官、半身正面”，压缩后请放大预览确认五官清晰再上传报名系统。</p>
+</div>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+function setKB(v){ document.getElementById('targetKB').value = v; }
+
+function loadImageFile(file){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function canvasToBlob(canvas, mime, q){
+  return new Promise(res => canvas.toBlob(b => res(b), mime, q));
+}
+
+async function compressOne(file, targetBytes){
+  const img = await loadImageFile(file);
+  let scale = 1;
+  let outBlob = null, w = img.width, h = img.height, usedQ = 1;
+  for(let step=0; step<22; step++){
+    w = Math.max(32, Math.round(img.width * scale));
+    h = Math.max(32, Math.round(img.height * scale));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,w,h);
+    ctx.drawImage(img, 0, 0, w, h);
+    let lo = 0.05, hi = 0.95, best = null, bestQ = 0.05;
+    for(let it=0; it<8; it++){
+      const mid = (lo+hi)/2;
+      const b = await canvasToBlob(cv, 'image/jpeg', mid);
+      if(b && b.size <= targetBytes){ best = b; bestQ = mid; lo = mid; }
+      else { hi = mid; }
+    }
+    if(best){
+      outBlob = best; usedQ = bestQ;
+      break;
+    }
+    // Even q=0.05 too large: shrink dimensions by 85%
+    scale *= 0.85;
+  }
+  URL.revokeObjectURL(img.src);
+  if(!outBlob){
+    // Fallback absolute smallest
+    outBlob = await canvasToBlob(cv, 'image/jpeg', 0.03);
+  }
+  return {blob: outBlob, w, h, q: usedQ};
+}
+
+let lastOuts = [];
+async function runCompress(){
+  const files = Array.from(document.getElementById('imgInput').files || []);
+  const targetKB = parseFloat(document.getElementById('targetKB').value || '50');
+  if(!files.length){ alert('请先选择至少一张图片'); return; }
+  if(!targetKB || targetKB < 5){ alert('目标KB请填 5 以上'); return; }
+  const st = document.getElementById('status');
+  st.style.display = 'block'; st.innerText = '正在本地压缩 ' + files.length + ' 张图片……';
+  const resDiv = document.getElementById('results');
+  resDiv.innerHTML = '';
+  lastOuts = [];
+  for(let i=0;i<files.length;i++){
+    const f = files[i];
+    const r = await compressOne(f, targetKB * 1024);
+    lastOuts.push(r.blob);
+    const url = URL.createObjectURL(r.blob);
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.cssText = 'display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;box-shadow:none;border:1px solid var(--border)';
+    div.innerHTML = `<img class="thumb" src="${url}"><div style="flex:1;min-width:200px">
+      <b>${f.name}</b><br>
+      原始：${(f.size/1024).toFixed(1)} KB → <b style="color:#16a34a">压缩后：${(r.blob.size/1024).toFixed(1)} KB</b>（目标 ≤${targetKB}KB）<br>
+      <span style="font-size:12px;color:#6b7280">尺寸 ${r.w}×${r.h}px · JPEG质量 ${(r.q*100).toFixed(0)}% · ${r.blob.size<=targetKB*1024?'✓ 达标':'已达极限请适当降低目标或手工裁剪'}</span><br>
+      <a class="btn btn-sm" style="margin-top:8px" download="${f.name.replace(/\.[^.]+$/,'')}_压缩.jpg" href="${url}">下载压缩后的图片</a>
+    </div>`;
+    resDiv.appendChild(div);
+  }
+  st.innerText = '全部处理完成！点击下方按钮下载，或返回选择更多图片继续处理。';
+}
+renderShopPromo('photo');
+</script>
+</body>
+</html>
