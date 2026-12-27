@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/tax-invoice-calc.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>含税不含税在线计算｜发票税额计算器（13%/9%/6%/3%/1%互算公式）</title>
+<meta name="description" content="含税不含税换算计算器：已知含税金额算不含税金额与税额，或已知不含税算含税总价，支持13%、9%、6%、5%、3%、1%税率及批量计算，附计算公式。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>含税不含税换算与发票税额计算器<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">报价单、开票、采购合同里经常要把含税价和不含税价互算。输入金额自动算出不含税金额、税额与价税合计，支持批量多行计算导出 Excel。</p>
+    <div class="row" style="align-items:flex-end">
+  <div style="width:220px"><label>计算方向</label><select id="taxDir">
+    <option value="fromGross">已知含税金额（价税合计）→ 反算不含税与税额</option>
+    <option value="fromNet">已知不含税金额 → 计算税额与含税总价</option>
+  </select></div>
+  <div style="width:180px"><label>增值税税率</label><select id="taxRateSel" onchange="document.getElementById('taxRate').value=this.value">
+    <option value="0.13">13%（一般纳税人货物等）</option>
+    <option value="0.09">9%（运输/建筑/农产品等）</option>
+    <option value="0.06">6%（现代服务/设计咨询等）</option>
+    <option value="0.05">5%（部分简易征收）</option>
+    <option value="0.03">3%（小规模/简易征收）</option>
+    <option value="0.01">1%（阶段性优惠税率以政策为准）</option>
+  </select></div>
+  <div style="width:120px"><label>自定义税率(小数)</label><input type="number" id="taxRate" step="0.001" value="0.13"></div>
+</div>
+<label>输入金额（每行一个金额，可批量）</label>
+<textarea id="taxIn" placeholder="1130&#10;2260&#10;5600.5">1130</textarea>
+<button class="btn" onclick="calcTax()">开始计算</button>
+<div id="taxOut" style="margin-top:12px"></div>
+<div class="info" id="taxFormula"></div>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+let taxLastRows = [];
+function calcTax(){
+  const rate = parseFloat(document.getElementById('taxRate').value || '0');
+  if(isNaN(rate) || rate < 0 || rate >= 1){ alert('税率请填 0 到 0.5 之间的小数（如13%填0.13）'); return; }
+  const dir = document.getElementById('taxDir').value;
+  const lines = document.getElementById('taxIn').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){ alert('请输入金额'); return; }
+  const rows = [];
+  for(const s of lines){
+    const v = parseFloat(s.replace(/[,，¥￥元]/g,''));
+    if(isNaN(v)){ rows.push([s,'格式无效','','','']); continue; }
+    if(dir === 'fromGross'){
+      const net = v / (1 + rate), tax = v - net;
+      rows.push([s, net.toFixed(2), tax.toFixed(2), v.toFixed(2)]);
+    } else {
+      const tax = v * rate, gross = v + tax;
+      rows.push([s, v.toFixed(2), tax.toFixed(2), gross.toFixed(2)]);
+    }
+  }
+  taxLastRows = rows;
+  document.getElementById('taxOut').innerHTML = '<table><thead><tr><th>输入金额</th><th>不含税金额(元)</th><th>税额(元)</th><th>价税合计(含税)</th></tr></thead><tbody>' +
+    rows.map(r => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join('') +
+    `</tbody></table><button class="btn btn-gray" onclick="downloadCSV('税额计算结果.csv', [['输入金额','不含税金额','税额','价税合计'],...taxLastRows])">导出 CSV</button>`;
+  document.getElementById('taxFormula').innerText = dir === 'fromGross'
+    ? `公式：不含税金额 = 含税金额 ÷ (1 + ${(rate*100).toFixed(2)}%)，税额 = 含税金额 - 不含税金额。示例：含税 113 元、13% 税率，不含税 = 113 ÷ 1.13 = 100.00 元，税额 = 13.00 元。`
+    : `公式：税额 = 不含税金额 × ${(rate*100).toFixed(2)}%，价税合计 = 不含税金额 + 税额。示例：不含税 100 元、13% 税率，税额 = 13.00 元，含税总价 = 113.00 元。`;
+}
+calcTax();
+renderShopPromo('quote');
+</script>
+</body>
+</html>

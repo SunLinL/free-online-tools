@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/excel-list-compare.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel核对两列数据是否一致｜找出两列差异、多出项与重复项（在线免费）</title>
+<meta name="description" content="Excel核对两列数据差异工具：粘贴A列和B列自动找出仅A有、仅B有及重复值，支持忽略空格和大小写，一键复制结果或导出CSV到Excel核对。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>Excel 两列数据核对器（粘贴即比差异）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">从两个 Excel 表里各复制一列粘贴到下面，自动找出两表差异项和重复数据。支持商品编码、SKU、客户名单、单号核对等场景，数据不离开你的浏览器。</p>
+    <div class="grid2">
+  <div><label>A 列数据（从 Excel 复制一列粘贴进来）</label><textarea id="colA" placeholder="一行一个，例如：&#10;A001&#10;A002&#10;A003">A001&#10;A002&#10;A003&#10;A004</textarea></div>
+  <div><label>B 列数据</label><textarea id="colB" placeholder="一行一个">A002&#10;A003&#10;A005</textarea></div>
+</div>
+<div class="row">
+  <label style="font-weight:normal;margin:0"><input type="checkbox" id="trimChk" checked style="width:auto"> 忽略首尾空格</label>
+  <label style="font-weight:normal;margin:0"><input type="checkbox" id="caseChk" style="width:auto"> 忽略英文大小写</label>
+  <button class="btn" onclick="compareCols()">开始比对两列</button>
+</div>
+<div id="cmpOut" style="margin-top:14px"></div>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+let cmpSets = null;
+function compareCols(){
+  const tr = document.getElementById('trimChk').checked, ic = document.getElementById('caseChk').checked;
+  const norm = s => { s = String(s); if(tr) s = s.trim(); if(ic) s = s.toLowerCase(); return s; };
+  const parse = id => {
+    const m = new Map();
+    document.getElementById(id).value.split(/\r?\n/).forEach(raw => {
+      const line = raw.split(/\t/)[0];
+      const n = norm(line);
+      if(!n) return;
+      m.set(n, (m.get(n)||0) + 1);
+    });
+    return m;
+  };
+  const ma = parse('colA'), mb = parse('colB');
+  const onlyA = [], onlyB = [], both = [], dup = [];
+  for(const [k,c] of ma){ if(c>1) dup.push(['A列', k, c]); if(!mb.has(k)) onlyA.push(k); else both.push(k); }
+  for(const [k,c] of mb){ if(c>1) dup.push(['B列', k, c]); if(!ma.has(k)) onlyB.push(k); }
+  cmpSets = {onlyA, onlyB, both, dup};
+  document.getElementById('cmpOut').innerHTML = `
+    <div class="grid2">
+      <div class="info" style="margin:0;border-color:#f59e0b;background:#fffbeb;color:#92400e"><b>仅 A 有（${onlyA.length} 个）</b><div style="margin-top:6px;max-height:160px;overflow:auto">${onlyA.map(escHtml).join('<br>') || '无'}</div></div>
+      <div class="info" style="margin:0;border-color:#ef4444;background:#fef2f2;color:#991b1b"><b>仅 B 有（${onlyB.length} 个）</b><div style="margin-top:6px;max-height:160px;overflow:auto">${onlyB.map(escHtml).join('<br>') || '无'}</div></div>
+    </div>
+    <p style="font-size:13px;color:#6b7280">两列共有：<b>${both.length}</b> 个；重复值异常项：<b>${dup.length}</b> 个${dup.length?'（'+dup.map(d=>d[0]+'的「'+d[1]+'」出现'+d[2]+'次').join('；')+'）':''}</p>
+    <button class="btn btn-sm btn-gray" onclick="copyList(0)">复制“仅A有”</button>
+    <button class="btn btn-sm btn-gray" onclick="copyList(1)">复制“仅B有”</button>
+    <button class="btn btn-sm" onclick="exportCmp()">导出核对结果 CSV</button>`;
+}
+function escHtml(s){ return String(s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+function copyList(i){ const arr = i===0 ? cmpSets.onlyA : cmpSets.onlyB; navigator.clipboard.writeText(arr.join('\n')); alert('已复制 '+arr.length+' 项'); }
+function exportCmp(){
+  if(!cmpSets) compareCols();
+  const rows = [['类别','值']];
+  cmpSets.onlyA.forEach(v => rows.push(['仅A有', v]));
+  cmpSets.onlyB.forEach(v => rows.push(['仅B有', v]));
+  cmpSets.dup.forEach(d => rows.push(['重复值('+d[0]+')', d[1]+' (x'+d[2]+')']));
+  downloadCSV('两列数据核对结果.csv', rows);
+}
+compareCols();
+renderShopPromo('quote');
+</script>
+</body>
+</html>

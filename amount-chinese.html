@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://sunlinl.github.io/free-online-tools/amount-chinese.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大写金额转换器在线转换｜人民币数字转中文大写（支持批量与公式）</title>
+<meta name="description" content="大写金额转换器在线转换：数字金额一键转人民币中文大写（壹贰叁肆伍陆柒捌玖元整），支持批量粘贴多行转换、导出Excel CSV及Excel公式参考。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧰</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="topbar"><div class="topbar-in"><a class="brand" href="index.html">🧰 轻量免费在线工具箱</a><div class="navlinks" id="navLinks"></div></div></div>
+<div class="wrap">
+  <div class="card">
+    <h1>人民币大写金额转换器（在线免费 · 支持批量）<span class="badge">免费 · 免登录 · 本地计算</span></h1>
+    <p class="lead">输入阿拉伯数字金额（如 12345.67），自动转换为财务票据规范中文大写（壹万贰仟叁佰肆拾伍元陆角柒分）。支持批量多行转换并导出 CSV 直接用 Excel 打开。</p>
+    <div class="grid2">
+  <div>
+    <label>单笔金额（元）</label>
+    <input type="text" id="singleAmt" placeholder="例如：12580.50" value="12580.5">
+    <button class="btn" onclick="convSingle()">立即转换</button>
+  </div>
+  <div>
+    <div style="font-size:13px;color:#6b7280;margin-bottom:6px">转换结果（点击复制）：</div>
+    <div class="outbox" id="singleOut" onclick="copyText(this)" title="点击复制">壹万贰仟伍佰捌拾元伍角整</div>
+  </div>
+</div>
+<h2>批量转换（每行一个金额，可直接从 Excel 一列粘贴）</h2>
+<textarea id="batchIn" placeholder="100&#10;1024.5&#10;9800.02&#10;120000"></textarea>
+<div class="row">
+  <button class="btn" onclick="convBatch()">批量转换</button>
+  <button class="btn btn-gray" onclick="exportBatch()">导出结果 CSV（Excel可用）</button>
+</div>
+<div id="batchRes" style="margin-top:12px"></div>
+<div class="card" style="box-shadow:none;border:1px solid var(--border);margin-top:14px">
+  <h2>Excel 里怎么做人民币大写？（公式参考）</h2>
+  <p style="font-size:13px">在 Excel / WPS 中，如果只需要整数元大写，可选中单元格按 <b>Ctrl+1</b> 设置单元格格式 →「特殊」→「人民币大写」。若需包含角分且跨平台不乱码，更稳妥的方法是用本工具批量转好后粘贴回 Excel。财务规范提示：大写金额到「元」为止且角分为零时，末尾加「<b>整</b>」（或“正”）；金额前有零头时需按会计规范补「零」。</p>
+</div>
+  </div>
+  <div class="promo" id="shopPromo"></div>
+</div>
+<div class="footer">本页所有免费工具均在您的浏览器本地运行，输入的文件、图片与文字不会上传到任何服务器。<br>配套桌面离线工具由独立开发者提供，可在购买平台查看详细说明与真实评价。</div>
+<script src="assets/common.js"></script>
+<script>
+let batchRowsOut = [];
+function convSingle(){
+  const v = document.getElementById('singleAmt').value;
+  document.getElementById('singleOut').innerText = rmbToChinese(v);
+}
+function copyText(el){
+  navigator.clipboard.writeText(el.innerText).then(() => { const o = el.innerText; el.innerText = '已复制到剪贴板 ✓'; setTimeout(()=>el.innerText=o, 1200); });
+}
+function convBatch(){
+  const lines = document.getElementById('batchIn').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(!lines.length){ alert('请先粘贴一行或多行数字金额'); return; }
+  batchRowsOut = lines.map(s => [s, rmbToChinese(s)]);
+  document.getElementById('batchRes').innerHTML = '<table><thead><tr><th>原金额</th><th>中文大写</th></tr></thead><tbody>' +
+    batchRowsOut.map(r => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('') + '</tbody></table>';
+}
+function exportBatch(){
+  if(!batchRowsOut.length) convBatch();
+  downloadCSV('人民币大写转换结果.csv', [['原金额','中文大写']].concat(batchRowsOut));
+}
+convSingle();
+renderShopPromo('quote');
+</script>
+</body>
+</html>
